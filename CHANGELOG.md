@@ -12,6 +12,17 @@ config key, or the plugin `Registry` surface is a breaking change and bumps the 
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/release_local.py`**, the release path while CI cannot publish. GitHub
+  now issues this repository OIDC tokens in the immutable-subject format, which PyPI
+  Trusted Publishing does not match. `build vX.Y.Z` builds from a `git archive` of
+  the tag, checks that the versions agree, and runs the tag's secret scan and
+  `twine check`. It then prints the upload command for a person to run with a
+  short-lived token. `verify X.Y.Z --dist DIR --install` compares PyPI's hashes with
+  the local build and installs from PyPI into a clean virtualenv. `RELEASING.md`
+  describes the process.
+
 ## [1.0.1] — 2026-11-27
 
 The first installable 1.x release. 1.0.0 was tagged on GitHub, but its PyPI publish
