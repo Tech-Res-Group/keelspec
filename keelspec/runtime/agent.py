@@ -174,6 +174,17 @@ class _Run:
         queue = state["pending"]
         head = queue[0]
         req = approvals.pending(self.root, run_id, head["step"])
+        if req and req["status"] == "rejected":
+            # A person said no: record it and end the run. The call never runs.
+            with self.tel.span(T.SPAN_RUN, {**self._run_attrs(), T.KS_RESUMED: True},
+                               parent_traceparent=self.traceparent) as span:
+                self.run_span = span
+                t = self.clock()
+                self._step(kind="approval", ts_start=t, ts_end=self.clock(),
+                           tool_id=head["tool_id"], operation=head["operation"],
+                           policy_effect="require_approval", policy_ids=tuple(req["policy_ids"]),
+                           policy_reason=f"rejected by {req['approved_by']}", outcome="denied")
+                return self._finish("denied", "")
         if not req or req["status"] != "approved":
             raise ApprovalPending(f"run {run_id} step {head['step']} is not approved yet: "
                                   f"keelspec approvals approve {run_id} {head['step']} --by NAME")

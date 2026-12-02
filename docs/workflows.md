@@ -119,6 +119,39 @@ checks the model's choice rather than trusting it. The outcome is `completed` (a
 keelspec simulate WF-payment-exception
 ```
 
+## Running a workflow
+
+```bash
+pip install 'keelspec[runtime]'
+keelspec run WF-payment-exception '{"case_id": "88121"}'
+keelspec approvals list
+keelspec approvals approve <run> <step> --by <name>     # or: reject
+keelspec run --resume <run>
+```
+
+The runner follows the same routes as `simulate`, with real parts:
+
+- `agent` steps are governed agent runs, with the same policies, budgets,
+  approvals and records as `keelspec run AGENT-x`. If the agent pauses for an
+  approval, the workflow pauses with it, and resuming the workflow resumes the agent.
+- `decision` steps ask the model to choose one of the declared choices and fill the
+  declared outputs, with no tools offered. A reply outside the choices stops the run
+  (`stopped:<step>:invalid_choice`), and a router refusal is never retried.
+- `tool` steps call the real tool server.
+- `human` steps write an approval request and pause. A person approves or rejects
+  it. If nobody has decided when the run is resumed and the timeout has passed, the
+  run takes the timeout route.
+
+Before anything runs, every tool server the workflow can reach is opened and
+checked against its `TOOL-` file (PAC-073), and the bundle must pass validation
+(PAC-079).
+
+State lives in `.keelspec/workflows/<run_id>/`. `run.json` is the record: step ids,
+kinds, branches, outcomes, and the ids of the agent runs inside the workflow. It
+holds no content. `state.json` holds what later steps need to read, such as tool
+results and the model's choice, so the run can resume. It is deleted when the run
+ends.
+
 ## The example
 
 `examples/payments-exceptions/product/workflows/WF-payment-exception.md` handles one
@@ -135,10 +168,9 @@ approval: open-case -> investigate -> classify -> apply-repair
 
 ## Not yet
 
-- **A workflow runner.** `simulate` walks workflows offline. Running one against
-  real tools, with its state on disk and resuming after a human step, comes next. It
-  will be built on the agent runtime's approval and resume code.
 - **`parallel`, `join` and `subworkflow` steps.**
+- **A scheduler for timeouts.** Today a timeout is noticed when the run is resumed;
+  nothing wakes a paused run on its own.
 - **A durable-engine adapter** (Temporal, for example), when a deployment needs
   timers that last days or needs scale. The spec stays independent of the engine.
 
