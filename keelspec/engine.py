@@ -214,6 +214,11 @@ def validate(config: Config, root: str | pathlib.Path = ".", registry=None) -> R
     if agents.enabled(config):
         agents.validate(bundle, config, report, pathlib.Path(root))
 
+    # and for governed workflows (PAC-080..089), only with `presets: [agents, workflows]`.
+    from . import workflows
+    if workflows.enabled(config):
+        workflows.validate(bundle, config, report, pathlib.Path(root))
+
     # plugin validators — project-specific cross-file / graph checks.
     if registry:
         for v in registry.validators:

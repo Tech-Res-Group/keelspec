@@ -84,8 +84,10 @@ def test_injection_attempt_is_a_denied_policy_decision(project):
 def test_all_example_scenarios_pass_offline(project, capsys):
     assert _ks(project, "simulate", "--junit", "out/junit.xml") == 0
     captured = capsys.readouterr()
-    assert captured.out.count("PASS") == 3 and "3/3 scenario(s) passed" in captured.err
+    # 3 agent scenarios and 6 workflow scenarios (WF-payment-exception).
+    assert captured.out.count("PASS") == 9 and "9/9 scenario(s) passed" in captured.err
     suite = ET.parse(project / "out" / "junit.xml").getroot().find("testsuite")
+    assert suite.get("name") == AGENT
     assert suite.get("tests") == "3" and suite.get("failures") == "0"
     assert {c.get("name") for c in suite.iter("testcase")} == {
         "SCN-ac04-closed-account", "SCN-duplicate-submission", INJECTION}
@@ -235,7 +237,7 @@ def test_count_rules(rule, n, ok):
 # ── selecting and reporting ──────────────────────────────────────────────────
 def test_select_targets():
     bundle, _ = _bundle()
-    assert len(select(bundle)) == 3
+    assert len(select(bundle)) == 9          # 3 agent + 6 workflow scenarios
     assert len(select(bundle, AGENT)) == 3
     assert [s["id"] for s in select(bundle, INJECTION)] == [INJECTION]
     for bad in ("SCN-nope", "AGENT-nope"):

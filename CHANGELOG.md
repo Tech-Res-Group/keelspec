@@ -10,10 +10,58 @@ description of the present. The format follows
 meaning gets a new code and the old one is retired. Changing the JSON bundle shape, a
 config key, or the plugin `Registry` surface is a breaking change and bumps the major.
 
+**Who owns which numbers.** Codes are allocated in blocks, and a block is assigned
+before anything uses it:
+
+| block | owner |
+|---|---|
+| `PAC-000` to `PAC-099` | the core library (`07x` agents, `08x` workflows, `09x` spare) |
+| `PAC-100` to `PAC-899` | official plugin packs, one block of a hundred each, assigned in `keelspec/diagnostics.py` (`BLOCKS`) before the pack's first release |
+| `PAC-900` to `PAC-999` | your project's own checks, registered with `register()`; no official code will use them |
+
+A pack never ships a code outside its block, so two packs can never collide.
+`keelspec.diagnostics.block_of("PAC-123")` says who owns a number.
+
 ## [Unreleased]
 
 ### Added
 
+- **Governed workflows: `presets: [agents, workflows]`.** A `WF-` artifact declares a
+  graph of steps: `agent`, `decision`, `rule`, `tool`, `human`, `handoff` and `end`.
+  The workflow decides the path and an agent decides only inside a step. A model's
+  choice is a `decision` step with a closed set of choices routed in the file.
+  `validate` checks every path before anything runs, with ten new codes:
+  - PAC-080 to PAC-085 are errors: an unreachable step, an unbounded loop, a route to
+    nowhere, a money step reachable without an approval, a human step with no
+    timeout, and a read of data no earlier step produces.
+  - PAC-086 and PAC-087 are warnings: a budget the cheapest route cannot fit, and a
+    branch no scenario takes.
+  - PAC-088 and PAC-089 are errors: a malformed step, and a scenario that does not
+    fit its workflow.
+
+  PAC-083 extends PAC-074 from one agent to every path: no route may reach a step
+  that moves money without passing the `approved` branch of a human step. A
+  rejection or a timeout does not count. `docs/workflows.md` has the details.
+- **Workflow scenarios.** A scenario names an `agent` or a `workflow`. A workflow
+  scenario scripts `decisions` and `approvals` and states the route it takes in
+  `expect.path` (`classify:repair`, `approve-repair:approved`, ...). `keelspec
+  simulate` walks it: agent steps run the real agent loop with the scripted model,
+  tool steps answer from fixtures, and a decision outside the declared choices stops
+  the run. `keelspec simulate WF-x` runs one workflow's scenarios.
+- **The example's `WF-payment-exception`**, with ten steps, eight branches, and six
+  scenarios that take every branch. A large repair goes to a person. Any other
+  repair needs a payments ops lead's approval, and a rejection or a four-hour timeout
+  escalates.
+- **`keelspec inventory`**, the agent inventory derived from the spec, as markdown,
+  CSV or JSON. Each row gives an agent's owner, risk tier, status, data classes,
+  strongest side effect, every money operation with what guards it, approvers,
+  scenarios and their last simulation, and the workflows that use it.
+- **Read-only MCP tools for what has happened:** `runs_list_records`,
+  `runs_get_record`, `approvals_list_pending`, `evidence_list_records` and
+  `evidence_verify_record`, plus `product_agent_inventory`. None of them can approve,
+  write or change a record.
+- **The code-block policy** above, with `BLOCKS` and `block_of()` in
+  `keelspec.diagnostics`.
 - **`scripts/release_local.py`**, the release path while CI cannot publish. GitHub
   now issues this repository OIDC tokens in the immutable-subject format, which PyPI
   Trusted Publishing does not match. `build vX.Y.Z` builds from a `git archive` of

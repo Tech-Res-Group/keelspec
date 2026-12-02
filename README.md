@@ -121,10 +121,17 @@ The same graph, spoken to an agent rather than an editor — because in a repo r
 way the author of `product/features/refunds.md` is increasingly a model, and asked
 for a `constraints` list it will happily invent `CON-refund-window`.
 
-Six read-only tools: `product_schema`, `product_list`, `product_get`,
-`product_allowed_values`, `product_references_to` and `product_validate`. Read-only
-on purpose — an agent proposes with its own tools, and a server that could also write
-would let the thing being judged edit the evidence.
+Read-only tools over the graph: `product_schema`, `product_list`, `product_get`,
+`product_allowed_values`, `product_references_to` and `product_validate`, and for
+governed agents `product_agent_card`, `product_policy_explain` and
+`product_agent_inventory`. Read-only on purpose — an agent proposes with its own
+tools, and a server that could also write would let the thing being judged edit the
+evidence.
+
+It also reads what has happened, and changes none of it: `runs_list_records` and
+`runs_get_record` (run records, which carry no content), `approvals_list_pending`,
+`evidence_list_records` and `evidence_verify_record`. There is no approve tool. An
+approval is a person's signature, and the gate is never an agent.
 
 ```json
 { "mcpServers": { "keelspec": { "command": "keelspec", "args": ["mcp"] } } }
@@ -384,14 +391,16 @@ presets: [agents]          # adds AGENT-, TOOL-, POL- and SCN- types and their c
 
 The reference project is `examples/payments-exceptions/`: one agent that
 investigates rejected payments, three MCP tool servers (a payments ledger, an
-ISO 20022 parser, case management), five policies and three scenarios, including
-one where remittance text tries to instruct the agent to release funds.
+ISO 20022 parser, case management), five policies and three agent scenarios,
+including one where remittance text tries to instruct the agent to release funds.
+A workflow around the agent, with six scenarios of its own, is described under
+Workflows below.
 
 ```bash
 cd examples/payments-exceptions
 keelspec validate                                   # PAC-070..077 among the checks
 keelspec policy explain AGENT-payment-exceptions TOOL-case-management release_funds '{}'
-keelspec simulate                                   # three scenarios, offline, no API key
+keelspec simulate                                   # nine scenarios, offline, no API key
 keelspec tools check                                # each MCP server matches its artifact
 pip install 'keelspec[runtime]'
 keelspec run AGENT-payment-exceptions "Case 88121: pacs.002 RJCT AC04 on E2E-77F"
@@ -431,6 +440,41 @@ What it is not: a hosted service, a visual agent builder, or a guarantee about w
 model will say. It governs what an agent can *do*: which calls run, which wait for a
 person, and what the record shows afterwards.
 
+### Workflows
+
+An exception is rarely one agent. `presets: [agents, workflows]` adds `WF-`
+artifacts: a graph of agent, decision, rule, tool, human, handoff and end steps.
+The workflow decides the path, and an agent decides only inside a step. Where a model
+chooses, it picks from a closed set of choices that the file routes. `validate`
+checks every path before anything runs (PAC-080 to PAC-089). The strongest check is
+PAC-083: no route reaches a step that moves money without passing a person's
+approval. A scenario's `expect.path` says which route it takes, `simulate` walks
+it, and a branch no scenario takes is a warning.
+
+```bash
+keelspec simulate WF-payment-exception    # six scenarios, every branch taken
+```
+
+The example's `WF-payment-exception` investigates, classifies, sends a large repair
+to a person, asks a payments ops lead to approve any other repair, and escalates on a
+rejection or after four hours. `docs/workflows.md` has the step kinds, references and
+checks. A workflow runner for real tools is the next step. Today workflows are
+validated and simulated.
+
+### The agent inventory
+
+`keelspec inventory` derives the inventory a model-risk team asks for. There is one
+row per agent: owner, risk tier, status, data classes, the strongest side effect,
+every money operation and what guards it (approval, deny, or nothing), approvers,
+scenarios and their last simulation, and the workflows that use it. Nothing is
+entered twice, so it cannot drift from what the runtime enforces. It describes your
+agents; it certifies nothing.
+
+```bash
+keelspec inventory                                  # markdown
+keelspec inventory --format csv -o build/agent-inventory.csv
+```
+
 ## Evidence
 
 `keelspec evidence` emits a content-addressed record of what was checked, when, on
@@ -463,6 +507,13 @@ code, never the prose):
 | `PAC-020` | a reference field doesn't resolve to a known artifact |
 | `PAC-030` | a field value isn't in the type's allowed set (`enums`) |
 | `PAC-060` | the committed generated bundle is missing or stale |
+
+With `presets: [agents]`, PAC-070 to PAC-079 check agents, tools, policies and
+scenarios. With `workflows`, PAC-080 to PAC-089 check workflows
+(`docs/workflows.md`). Numbers are allocated in blocks: PAC-000 to PAC-099 belong to
+the core, PAC-100 to PAC-899 to official plugin packs (one block of a hundred each,
+assigned in the core before the pack ships), and PAC-900 to PAC-999 to your own
+checks.
 
 ## Config reference
 

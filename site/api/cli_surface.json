@@ -32,6 +32,13 @@
       ],
       "help": "import a ticket as a draft feature, or sync imported features with their tickets"
     },
+    "inventory": {
+      "flags": [
+        "--format",
+        "--output"
+      ],
+      "help": "the agent inventory: owners, risk tiers, money operations and their guards, scenarios"
+    },
     "lsp": {
       "flags": [],
       "help": "run the language server on stdio (needs keelspec[lsp])"
