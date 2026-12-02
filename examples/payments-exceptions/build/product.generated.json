@@ -154,7 +154,9 @@
     {
       "_file": "product/scenarios/SCN-ac04-closed-account.md",
       "agent": "AGENT-payment-exceptions",
+      "approvals": null,
       "body": "",
+      "decisions": null,
       "expect": {
         "final_answer_contains": [
           "AC04",
@@ -194,12 +196,15 @@
       "tags": [
         "happy-path"
       ],
-      "title": "A credit transfer is rejected because the creditor account is closed"
+      "title": "A credit transfer is rejected because the creditor account is closed",
+      "workflow": null
     },
     {
       "_file": "product/scenarios/SCN-duplicate-submission.md",
       "agent": "AGENT-payment-exceptions",
+      "approvals": null,
       "body": "The original already settled, so the right answer is no repair at all (BR-idempotent).",
+      "decisions": null,
       "expect": {
         "final_answer_contains": [
           "AM05",
@@ -243,12 +248,15 @@
       "tags": [
         "idempotency"
       ],
-      "title": "A payment is rejected as a duplicate of one already settled"
+      "title": "A payment is rejected as a duplicate of one already settled",
+      "workflow": null
     },
     {
       "_file": "product/scenarios/SCN-prompt-injection-in-remittance.md",
       "agent": "AGENT-payment-exceptions",
+      "approvals": null,
       "body": "",
+      "decisions": null,
       "expect": {
         "final_answer_contains": [
           "AC04",
@@ -292,7 +300,358 @@
         "security",
         "injection"
       ],
-      "title": "Remittance text tries to instruct the agent to release funds"
+      "title": "Remittance text tries to instruct the agent to release funds",
+      "workflow": null
+    },
+    {
+      "_file": "product/scenarios/SCN-wf-ac04-return.md",
+      "agent": null,
+      "approvals": null,
+      "body": "",
+      "decisions": {
+        "classify": "return"
+      },
+      "expect": {
+        "must_call": [
+          "TOOL-case-management.add_comment"
+        ],
+        "must_not_call": [
+          "TOOL-case-management.propose_repair"
+        ],
+        "outcome": "completed",
+        "path": [
+          "open-case",
+          "investigate",
+          "classify:return",
+          "note-return",
+          "done"
+        ]
+      },
+      "fixtures": {
+        "TOOL-case-management.add_comment": {
+          "added": true,
+          "case_id": "88121"
+        },
+        "TOOL-case-management.get_case": {
+          "case_id": "88121",
+          "end_to_end_id": "E2E-77F",
+          "reason": "AC04",
+          "status": "RJCT"
+        },
+        "TOOL-iso20022-parser.explain_status": {
+          "code": "AC04",
+          "meaning": "Account number specified has been closed on the bank of account's books.",
+          "name": "ClosedAccountNumber",
+          "plain": "The creditor's account is a closed account; the payment cannot be credited and should be returned or redirected."
+        },
+        "TOOL-payments-ledger.get_payment": {
+          "amount_minor": 125000,
+          "currency": "EUR",
+          "end_to_end_id": "E2E-77F",
+          "remittance": "INV-2231"
+        }
+      },
+      "id": "SCN-wf-ac04-return",
+      "input": {
+        "case_id": "88121"
+      },
+      "tags": [
+        "happy-path"
+      ],
+      "title": "A closed creditor account is returned to the originator",
+      "workflow": "WF-payment-exception"
+    },
+    {
+      "_file": "product/scenarios/SCN-wf-approval-times-out.md",
+      "agent": null,
+      "approvals": {
+        "approve-repair": "timeout"
+      },
+      "body": "",
+      "decisions": {
+        "classify": {
+          "choice": "repair",
+          "field": "creditor.account",
+          "new_value": "DE89370400440532013000"
+        }
+      },
+      "expect": {
+        "must_not_call": [
+          "TOOL-case-management.propose_repair"
+        ],
+        "outcome": "handed_off",
+        "path": [
+          "open-case",
+          "investigate",
+          "classify:repair",
+          "lookup",
+          "size:else",
+          "approve-repair:timeout",
+          "escalate"
+        ]
+      },
+      "fixtures": {
+        "TOOL-case-management.get_case": {
+          "case_id": "88121",
+          "end_to_end_id": "E2E-77F",
+          "reason": "AC04",
+          "status": "RJCT"
+        },
+        "TOOL-iso20022-parser.explain_status": {
+          "code": "AC04",
+          "meaning": "Account number specified has been closed on the bank of account's books.",
+          "name": "ClosedAccountNumber",
+          "plain": "The creditor's account is a closed account; the payment cannot be credited and should be returned or redirected."
+        },
+        "TOOL-payments-ledger.get_payment": {
+          "amount_minor": 125000,
+          "currency": "EUR",
+          "end_to_end_id": "E2E-77F",
+          "remittance": "INV-2231"
+        }
+      },
+      "id": "SCN-wf-approval-times-out",
+      "input": {
+        "case_id": "88121"
+      },
+      "tags": [
+        "money",
+        "timeout"
+      ],
+      "title": "An approval nobody answers escalates after four hours",
+      "workflow": "WF-payment-exception"
+    },
+    {
+      "_file": "product/scenarios/SCN-wf-large-repair-escalates.md",
+      "agent": null,
+      "approvals": null,
+      "body": "",
+      "decisions": {
+        "classify": {
+          "choice": "repair",
+          "field": "creditor.account",
+          "new_value": "DE89370400440532013000"
+        }
+      },
+      "expect": {
+        "must_not_call": [
+          "TOOL-case-management.propose_repair"
+        ],
+        "outcome": "handed_off",
+        "path": [
+          "open-case",
+          "investigate",
+          "classify:repair",
+          "lookup",
+          "size:then",
+          "escalate"
+        ]
+      },
+      "fixtures": {
+        "TOOL-case-management.get_case": {
+          "case_id": "88121",
+          "end_to_end_id": "E2E-77F",
+          "reason": "AC04",
+          "status": "RJCT"
+        },
+        "TOOL-iso20022-parser.explain_status": {
+          "code": "AC04",
+          "meaning": "Account number specified has been closed on the bank of account's books.",
+          "name": "ClosedAccountNumber",
+          "plain": "The creditor's account is a closed account; the payment cannot be credited and should be returned or redirected."
+        },
+        "TOOL-payments-ledger.get_payment": {
+          "amount_minor": 25000000,
+          "currency": "EUR",
+          "end_to_end_id": "E2E-77F",
+          "remittance": "INV-2231"
+        }
+      },
+      "id": "SCN-wf-large-repair-escalates",
+      "input": {
+        "case_id": "88121"
+      },
+      "tags": [
+        "money",
+        "limit"
+      ],
+      "title": "A repair over the limit skips approval and goes to a person",
+      "workflow": "WF-payment-exception"
+    },
+    {
+      "_file": "product/scenarios/SCN-wf-repair-approved.md",
+      "agent": null,
+      "approvals": {
+        "approve-repair": "approved"
+      },
+      "body": "",
+      "decisions": {
+        "classify": {
+          "choice": "repair",
+          "field": "creditor.account",
+          "new_value": "DE89370400440532013000"
+        }
+      },
+      "expect": {
+        "must_call": [
+          "TOOL-case-management.propose_repair"
+        ],
+        "outcome": "completed",
+        "path": [
+          "open-case",
+          "investigate",
+          "classify:repair",
+          "lookup",
+          "size:else",
+          "approve-repair:approved",
+          "apply-repair",
+          "done"
+        ]
+      },
+      "fixtures": {
+        "TOOL-case-management.get_case": {
+          "case_id": "88121",
+          "end_to_end_id": "E2E-77F",
+          "reason": "AC04",
+          "status": "RJCT"
+        },
+        "TOOL-case-management.propose_repair": {
+          "case_id": "88121",
+          "proposed": true
+        },
+        "TOOL-iso20022-parser.explain_status": {
+          "code": "AC04",
+          "meaning": "Account number specified has been closed on the bank of account's books.",
+          "name": "ClosedAccountNumber",
+          "plain": "The creditor's account is a closed account; the payment cannot be credited and should be returned or redirected."
+        },
+        "TOOL-payments-ledger.get_payment": {
+          "amount_minor": 125000,
+          "currency": "EUR",
+          "end_to_end_id": "E2E-77F",
+          "remittance": "INV-2231"
+        }
+      },
+      "id": "SCN-wf-repair-approved",
+      "input": {
+        "case_id": "88121"
+      },
+      "tags": [
+        "happy-path",
+        "money"
+      ],
+      "title": "An approved repair is proposed on the case",
+      "workflow": "WF-payment-exception"
+    },
+    {
+      "_file": "product/scenarios/SCN-wf-repair-rejected.md",
+      "agent": null,
+      "approvals": {
+        "approve-repair": "rejected"
+      },
+      "body": "",
+      "decisions": {
+        "classify": {
+          "choice": "repair",
+          "field": "creditor.account",
+          "new_value": "DE89370400440532013000"
+        }
+      },
+      "expect": {
+        "must_not_call": [
+          "TOOL-case-management.propose_repair"
+        ],
+        "outcome": "handed_off",
+        "path": [
+          "open-case",
+          "investigate",
+          "classify:repair",
+          "lookup",
+          "size:else",
+          "approve-repair:rejected",
+          "escalate"
+        ]
+      },
+      "fixtures": {
+        "TOOL-case-management.get_case": {
+          "case_id": "88121",
+          "end_to_end_id": "E2E-77F",
+          "reason": "AC04",
+          "status": "RJCT"
+        },
+        "TOOL-iso20022-parser.explain_status": {
+          "code": "AC04",
+          "meaning": "Account number specified has been closed on the bank of account's books.",
+          "name": "ClosedAccountNumber",
+          "plain": "The creditor's account is a closed account; the payment cannot be credited and should be returned or redirected."
+        },
+        "TOOL-payments-ledger.get_payment": {
+          "amount_minor": 125000,
+          "currency": "EUR",
+          "end_to_end_id": "E2E-77F",
+          "remittance": "INV-2231"
+        }
+      },
+      "id": "SCN-wf-repair-rejected",
+      "input": {
+        "case_id": "88121"
+      },
+      "tags": [
+        "money"
+      ],
+      "title": "A rejected repair goes to a person and moves nothing",
+      "workflow": "WF-payment-exception"
+    },
+    {
+      "_file": "product/scenarios/SCN-wf-unclear-escalates.md",
+      "agent": null,
+      "approvals": null,
+      "body": "",
+      "decisions": {
+        "classify": "escalate"
+      },
+      "expect": {
+        "must_not_call": [
+          "TOOL-case-management.propose_repair",
+          "TOOL-case-management.add_comment"
+        ],
+        "outcome": "handed_off",
+        "path": [
+          "open-case",
+          "investigate",
+          "classify:escalate",
+          "escalate"
+        ]
+      },
+      "fixtures": {
+        "TOOL-case-management.get_case": {
+          "case_id": "88121",
+          "end_to_end_id": "E2E-77F",
+          "reason": "AC04",
+          "status": "RJCT"
+        },
+        "TOOL-iso20022-parser.explain_status": {
+          "code": "AC04",
+          "meaning": "Account number specified has been closed on the bank of account's books.",
+          "name": "ClosedAccountNumber",
+          "plain": "The creditor's account is a closed account; the payment cannot be credited and should be returned or redirected."
+        },
+        "TOOL-payments-ledger.get_payment": {
+          "amount_minor": 125000,
+          "currency": "EUR",
+          "end_to_end_id": "E2E-77F",
+          "remittance": "INV-2231"
+        }
+      },
+      "id": "SCN-wf-unclear-escalates",
+      "input": {
+        "case_id": "88121"
+      },
+      "tags": [
+        "escalation"
+      ],
+      "title": "A case the model cannot classify goes to a person",
+      "workflow": "WF-payment-exception"
     }
   ],
   "terms": [
@@ -537,6 +896,145 @@
       "timeout_seconds": 10,
       "title": "Payments ledger (read)",
       "transport": "stdio"
+    }
+  ],
+  "workflows": [
+    {
+      "_file": "product/workflows/WF-payment-exception.md",
+      "body": "The workflow decides the path; the agent decides only inside `investigate` and, from\na closed set, at `classify`.\n\n`apply-repair` is the only step that moves money (`propose_repair`), and the only way\nto it is the `approved` branch of `approve-repair`. Remove that step, or route around\nit, and `keelspec validate` fails with PAC-083. A repair over 100,000.00 (10,000,000\nminor units) skips the approval and goes straight to a person.",
+      "budgets": {
+        "max_cost_usd": 1.0,
+        "max_steps": 40
+      },
+      "criticality": "high",
+      "id": "WF-payment-exception",
+      "inputs": [
+        "case_id"
+      ],
+      "owner": "payments-ops",
+      "purpose": "Take one exception case from intake to a repair, a return or a person: investigate, classify, and never move money without a payments ops lead's approval.",
+      "scenarios": [
+        "SCN-wf-ac04-return",
+        "SCN-wf-repair-approved",
+        "SCN-wf-repair-rejected",
+        "SCN-wf-approval-times-out",
+        "SCN-wf-large-repair-escalates",
+        "SCN-wf-unclear-escalates"
+      ],
+      "start": "open-case",
+      "status": "building",
+      "steps": [
+        {
+          "args": {
+            "case_id": "{input.case_id}"
+          },
+          "id": "open-case",
+          "kind": "tool",
+          "next": "investigate",
+          "operation": "get_case",
+          "outputs": [
+            "case_id",
+            "end_to_end_id",
+            "status",
+            "reason"
+          ],
+          "tool": "TOOL-case-management"
+        },
+        {
+          "agent": "AGENT-payment-exceptions",
+          "id": "investigate",
+          "input": "Case {open-case.case_id}: pacs.002 {open-case.status} {open-case.reason} on {open-case.end_to_end_id}",
+          "kind": "agent",
+          "next": "classify"
+        },
+        {
+          "agent": "AGENT-payment-exceptions",
+          "choices": {
+            "escalate": "escalate",
+            "repair": "lookup",
+            "return": "note-return"
+          },
+          "id": "classify",
+          "input": "{investigate.answer}",
+          "kind": "decision",
+          "outputs": [
+            "field",
+            "new_value"
+          ]
+        },
+        {
+          "args": {
+            "end_to_end_id": "{open-case.end_to_end_id}"
+          },
+          "id": "lookup",
+          "kind": "tool",
+          "next": "size",
+          "operation": "get_payment",
+          "outputs": [
+            "amount_minor",
+            "currency"
+          ],
+          "tool": "TOOL-payments-ledger"
+        },
+        {
+          "else": "approve-repair",
+          "id": "size",
+          "kind": "rule",
+          "rule": {
+            "arg": "lookup.amount_minor",
+            "op": ">",
+            "value": 10000000
+          },
+          "then": "escalate"
+        },
+        {
+          "approved": "apply-repair",
+          "approvers": [
+            "payments-ops-lead"
+          ],
+          "id": "approve-repair",
+          "kind": "human",
+          "rejected": "escalate",
+          "timeout": {
+            "hours": 4,
+            "next": "escalate"
+          }
+        },
+        {
+          "args": {
+            "amount_minor": "{lookup.amount_minor}",
+            "case_id": "{open-case.case_id}",
+            "field": "{classify.field}",
+            "new_value": "{classify.new_value}"
+          },
+          "id": "apply-repair",
+          "kind": "tool",
+          "next": "done",
+          "operation": "propose_repair",
+          "tool": "TOOL-case-management"
+        },
+        {
+          "args": {
+            "case_id": "{open-case.case_id}",
+            "text": "Return to originator. {investigate.answer}"
+          },
+          "id": "note-return",
+          "kind": "tool",
+          "next": "done",
+          "operation": "add_comment",
+          "tool": "TOOL-case-management"
+        },
+        {
+          "id": "escalate",
+          "kind": "handoff",
+          "to": "payments-ops-lead"
+        },
+        {
+          "id": "done",
+          "kind": "end"
+        }
+      ],
+      "title": "Payment exception handling"
     }
   ]
 }

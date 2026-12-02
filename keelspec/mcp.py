@@ -6,8 +6,9 @@ worse time of it: asked for a ``constraints`` list it will happily invent
 ``CON-refund-window``, because a plausible id is exactly what a language model is
 good at producing. The graph knows which ids exist. This hands it over.
 
-**Read-only, on purpose.** Nothing here writes an artifact, edits a file, or reports
-a verdict of its own. An agent proposes with its own tools and this tells it the
+**Read-only, on purpose.** Nothing here writes an artifact, edits a file, signs an
+approval, or reports a verdict of its own. Besides the graph, it reads what has
+happened (run records, pending approvals, evidence) and never changes it. An agent proposes with its own tools and this tells it the
 truth about the tree — including, via ``validate``, what the gate currently says.
 A server that could also write would let the thing being judged edit the evidence,
 and the project's whole claim is that the judge cannot be persuaded.
@@ -21,6 +22,7 @@ installed, the same split as the language server.
 """
 from __future__ import annotations
 
+import json
 import pathlib
 
 from .index import ProductIndex
@@ -195,13 +197,116 @@ def policy_explain(index: ProductIndex, agent_id: str, tool_id: str, operation: 
                    args: dict | None = None) -> dict:
     """The policy decision for a hypothetical call. Executes nothing."""
     from .runtime.policy import explain
+    try:
+        return explain(_bundle(index), agent_id, tool_id, operation, args or {})
+    except KeyError as exc:
+        return {"error": str(exc).strip("'\"")}
+
+
+def _bundle(index: ProductIndex) -> dict[str, list[dict]]:
     bundle: dict[str, list[dict]] = {}
     for (type_name, _), art in index.artifacts.items():
         bundle.setdefault(type_name, []).append(art.record)
+    return bundle
+
+
+def agent_inventory(index: ProductIndex) -> dict:
+    """Every agent: owner, risk tier, money operations and their guards, approvers,
+    data classes, scenarios and their last simulation, workflows. Derived, never
+    entered: the same rows as ``keelspec inventory``."""
+    from .inventory import rows
+    return {"schema": "keelspec-agent-inventory/1",
+            "agents": rows(_bundle(index), index.root)}
+
+
+# ── runs, approvals and evidence: read what happened, change nothing ────────
+# These read `.keelspec/` the way `keelspec runs`, `approvals list` and `evidence
+# --verify` do. There is no approve here and never will be: an approval is a
+# person's signature, and the gate is never an agent (I-2).
+def runs_list(root: str | pathlib.Path, agent_id: str = "", outcome: str = "",
+              limit: int = 50) -> list[dict]:
+    """Agent run records, newest first: id, agent, outcome, when, steps, budgets used."""
+    from .runtime import records
+    out: list[dict] = []
+    for r in reversed(records.list_runs(root)):
+        if agent_id and r.agent_id != agent_id:
+            continue
+        if outcome and r.outcome != outcome and not r.outcome.startswith(f"{outcome}:"):
+            continue
+        out.append({"run_id": r.run_id, "agent_id": r.agent_id, "outcome": r.outcome,
+                    "started_at": r.started_at, "ended_at": r.ended_at,
+                    "steps": len(r.steps), "budgets_used": dict(r.budgets_used),
+                    "git_commit": r.git_commit})
+        if len(out) >= max(1, int(limit)):
+            break
+    return out
+
+
+def run_get(root: str | pathlib.Path, run_id: str) -> dict:
+    """One run record in full. Records carry no content (I-8): ids, decisions,
+    tokens, timings and outcomes only."""
+    from .runtime import records
+    if not run_id or ".." in run_id or not all(c.isalnum() or c in "-_." for c in run_id):
+        return {"error": f"{run_id!r} is not a run id"}
     try:
-        return explain(bundle, agent_id, tool_id, operation, args or {})
-    except KeyError as exc:
-        return {"error": str(exc).strip("'\"")}
+        return records.read(root, run_id).to_dict()
+    except (OSError, ValueError, TypeError) as exc:
+        return {"error": f"cannot read run {run_id}: {exc}"}
+
+
+def approvals_pending(root: str | pathlib.Path) -> list[dict]:
+    """Approval requests nobody has signed yet: run, step, tool operation, policies
+    and the roles that may approve. Signing is `keelspec approvals approve`, by a
+    person, never through this server."""
+    from .runtime import approvals
+    try:
+        return [r for r in approvals.all_requests(root) if r.get("status") == "pending"]
+    except (OSError, ValueError, KeyError) as exc:
+        return [{"error": f"cannot read approvals: {exc}"}]
+
+
+def _evidence_dir(root: str | pathlib.Path) -> pathlib.Path:
+    return pathlib.Path(root).resolve() / ".keelspec" / "evidence"
+
+
+def evidence_list(root: str | pathlib.Path) -> list[dict]:
+    """Evidence records in .keelspec/evidence: when, on which commit, the result,
+    and how many scenarios passed simulation."""
+    out: list[dict] = []
+    for path in sorted(_evidence_dir(root).glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            out.append({"file": path.name, "error": "not readable JSON"})
+            continue
+        if not isinstance(data, dict):
+            continue
+        sim = data.get("simulation") if isinstance(data.get("simulation"), dict) else None
+        scns = (sim or {}).get("scenarios") or []
+        out.append({"file": path.name, "generated_at": data.get("generated_at"),
+                    "commit": (data.get("repository") or {}).get("commit"),
+                    "result": data.get("result"),
+                    "simulation": None if sim is None else {
+                        "passed": sum(1 for s in scns if s.get("result") == "pass"),
+                        "scenarios": len(scns)}})
+    return out
+
+
+def evidence_verify(root: str | pathlib.Path, file: str) -> dict:
+    """Recompute every digest in one evidence record (by its file name in
+    .keelspec/evidence) and report what no longer matches the tree."""
+    from .evidence import verify
+    base = _evidence_dir(root)
+    path = (base / file).resolve()
+    if path.parent != base or path.suffix != ".json":
+        return {"error": f"{file!r} is not an evidence file in .keelspec/evidence"}
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {"error": f"cannot read {file}: {exc}"}
+    problems = verify(record, root)
+    return {"file": file, "verified": not problems, "problems": problems,
+            "generated_at": record.get("generated_at")}
 
 
 # ── the protocol wiring ──────────────────────────────────────────────────────
@@ -285,6 +390,38 @@ def serve(  # pragma: no cover - protocol glue; needs the optional mcp extra
         """Decide a hypothetical tool call with the agent's policies -- allow, redact,
         require_approval or deny, and which policies decided it. Executes nothing."""
         return policy_explain(index(), agent_id, tool_id, operation, args)
+
+    @server.tool()
+    def product_agent_inventory() -> dict:
+        """The agent inventory: owner, risk tier, money operations and what guards
+        them, approvers, data classes, scenarios and their last simulation."""
+        return agent_inventory(index())
+
+    @server.tool()
+    def runs_list_records(agent_id: str = "", outcome: str = "", limit: int = 50) -> list[dict]:
+        """Agent run records, newest first. Filter by agent or outcome
+        (completed, denied, awaiting_approval, refused, budget_exceeded, error)."""
+        return runs_list(root_path, agent_id, outcome, limit)
+
+    @server.tool()
+    def runs_get_record(run_id: str) -> dict:
+        """One run record: steps, policy decisions, models, tokens, outcome. No content."""
+        return run_get(root_path, run_id)
+
+    @server.tool()
+    def approvals_list_pending() -> list[dict]:
+        """Approval requests waiting for a person. Read-only: this server cannot approve."""
+        return approvals_pending(root_path)
+
+    @server.tool()
+    def evidence_list_records() -> list[dict]:
+        """Evidence records in .keelspec/evidence, with result and simulation counts."""
+        return evidence_list(root_path)
+
+    @server.tool()
+    def evidence_verify_record(file: str) -> dict:
+        """Recompute one evidence record's digests against the tree; list mismatches."""
+        return evidence_verify(root_path, file)
 
     server.run()
     return 0

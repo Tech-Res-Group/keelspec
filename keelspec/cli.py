@@ -5,7 +5,8 @@
     keelspec validate --watch            # the same gate, on every save
     keelspec evidence -o build/ev.json   # content-addressed audit record
     keelspec runs                        # what the agent-built line has been doing
-    keelspec simulate                    # replay agent scenarios offline
+    keelspec simulate                    # replay agent and workflow scenarios offline
+    keelspec inventory                   # the agent inventory, derived from the spec
     keelspec tools check                 # MCP servers vs their TOOL- artifacts (PAC-073)
     keelspec lsp                         # language server, on stdio
     keelspec mcp                         # the graph as tools, for an agent
@@ -126,7 +127,13 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sim = sub.add_parser("simulate", help="replay scenarios offline with a scripted model")
     sim.add_argument("target", nargs="?", default=None,
-                     help="an agent (AGENT-x) or one scenario (SCN-y); default: every scenario")
+                     help="an agent (AGENT-x), a workflow (WF-z) or one scenario (SCN-y); "
+                          "default: every scenario")
+
+    inv = sub.add_parser("inventory", help="the agent inventory: owners, risk tiers, money "
+                                           "operations and their guards, scenarios")
+    inv.add_argument("--format", choices=["md", "csv", "json"], default="md")
+    inv.add_argument("-o", "--output", default=None, help="write here instead of stdout")
     sim.add_argument("--junit", default=None, metavar="PATH", help="also write JUnit XML here")
     sim.add_argument("--evidence", nargs="?", const="", default=None, metavar="PATH",
                      help="also write an evidence record with the results (default: "
@@ -822,6 +829,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "simulate":
         return _with_telemetry(_simulate, args, config, registry)
+
+    if args.cmd == "inventory":
+        from . import inventory
+        if "agents" not in config.presets:
+            print("keelspec inventory needs `presets: [agents]` in product.config.yaml",
+                  file=sys.stderr)
+            return 2
+        text = inventory.render(inventory.rows(engine.load(config, args.root), args.root),
+                                args.format)
+        if args.output:
+            out = pathlib.Path(args.root) / args.output
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
+            print(f"wrote {out}")
+        else:
+            sys.stdout.write(text)
+        return 0
 
     if args.cmd == "runs" and args.action:
         from .runtime import records

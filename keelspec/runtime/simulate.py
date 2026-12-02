@@ -240,16 +240,20 @@ class ScenarioResult:
 
 
 def select(bundle: dict, target: str | None = None) -> list[dict]:
-    """The scenarios to run: all of them, one agent's, or one."""
+    """The scenarios to run: all of them, one agent's, one workflow's, or one."""
     scenarios = bundle.get("scenarios", [])
     if not target:
         return list(scenarios)
     if target.startswith("SCN-") or any(s["id"] == target for s in scenarios):
         chosen = [s for s in scenarios if s["id"] == target]
+    elif any(w["id"] == target for w in bundle.get("workflows", [])):
+        wf = next(w for w in bundle["workflows"] if w["id"] == target)
+        linked = set(_list(wf.get("scenarios")))
+        chosen = [s for s in scenarios if s["id"] in linked or s.get("workflow") == target]
     else:
         agent = next((a for a in bundle.get("agents", []) if a["id"] == target), None)
         if agent is None:
-            raise KeyError(f"no agent or scenario {target!r} in the bundle")
+            raise KeyError(f"no agent, workflow or scenario {target!r} in the bundle")
         linked = set(_list(agent.get("scenarios")))
         chosen = [s for s in scenarios if s["id"] in linked or s.get("agent") == target]
     if not chosen:
@@ -257,7 +261,24 @@ def select(bundle: dict, target: str | None = None) -> list[dict]:
     return chosen
 
 
+def run_workflow_scenario(bundle: dict, provenance: dict, scn: dict) -> ScenarioResult:
+    """A scenario that names a workflow: walk it and check ``expect.path``."""
+    from . import workflow_sim
+    wf_id = scn.get("workflow") or ""
+    wf = next((w for w in bundle.get("workflows", []) if w["id"] == wf_id), None)
+    if wf is None:
+        return ScenarioResult(scn["id"], wf_id, scn.get("_file", ""), False,
+                              (f"cannot run: no workflow {wf_id!r} in the bundle",), "error", 0)
+    walked = workflow_sim.walk(bundle, provenance, wf, scn)
+    failures = workflow_sim.check(scn.get("expect") or {}, walked)
+    return ScenarioResult(scn["id"], wf_id, scn.get("_file", ""), not failures,
+                          tuple(failures), walked["outcome"], len(walked["path"]),
+                          (f"path: {' -> '.join(walked['path'])}",))
+
+
 def run_scenario(bundle: dict, provenance: dict, scn: dict) -> ScenarioResult:
+    if scn.get("workflow"):
+        return run_workflow_scenario(bundle, provenance, scn)
     notes = []
     if scn.get("judge"):
         notes.append("judge rubric present: not run here; an LLM grade never gates (I-2)")

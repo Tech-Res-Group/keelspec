@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from render_blog import page  # noqa: E402  (shared chrome: nav, footer, head)
+from demo_page import BODY as DEMO_BODY  # noqa: E402
 from pdlc_page import BODY as PDLC_BODY  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "public"
@@ -50,10 +51,12 @@ service for others. Reasonable crawling that respects
 <a href="/robots.txt">robots.txt</a> is welcome.</p>
 
 <h2 id="software">The software</h2>
-<p>KeelSpec is distributed under the <strong>GNU Lesser General Public License, version 3 or
-later</strong>. That licence &mdash; not this page &mdash; governs your rights to use, modify and
-redistribute the software. In particular, importing KeelSpec as a library or running it in your
-CI places no obligation on your own project beyond the notice. The full text ships with the package and is
+<p>KeelSpec is distributed under the <strong>Apache License, version 2.0</strong>. That
+licence &mdash; not this page &mdash; governs your rights to use, modify and redistribute the
+software. In particular, importing KeelSpec as a library or running it in your CI places no
+obligation on your own project beyond the notice. Versions up to 0.6.3, published as
+<code>fastpdlc</code>, were licensed under the GNU Lesser General Public License, version 3 or
+later. The full text ships with the package and is
 available in the <a href="https://github.com/Tech-Res-Group/keelspec/blob/main/LICENSE">repository</a>.</p>
 <p>The software is provided <strong>as is, without warranty of any kind</strong>, as set out in
 the licence. Nothing on this site modifies or expands that licence.</p>
@@ -294,6 +297,13 @@ PAGES["lifecycle.html"] = (
     "PDLC and SDLC in one repository, behind one gate, with a reproducible audit trail. "
     "Checks on every edge where product intent fans out into code, tests and docs.",
     PDLC_BODY)
+
+
+PAGES["get-started.html"] = (
+    "Get started: one business process, end to end — KeelSpec",
+    "A twenty-minute walkthrough: AI agents, MCP tool servers, policies, a workflow, "
+    "scenarios, the agent inventory and evidence, on one payments exception process.",
+    prose("Get started", DEMO_BODY, updated=False))
 
 
 def main() -> int:

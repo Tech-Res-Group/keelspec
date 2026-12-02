@@ -26,6 +26,7 @@ NAV = """<header class="nav">
     <nav class="nav-links" id="navLinks">
       <a href="/#how">How it works</a>
       <a href="/lifecycle.html">Lifecycle</a>
+      <a href="/get-started.html">Demo</a>
       <a href="/#diagnostics">Diagnostics</a>
       <a href="/blog/">Blog</a>
       <a href="/#faq">FAQ</a>
@@ -48,6 +49,7 @@ FOOTER = """<footer class="footer">
         <ul>
           <li><a href="/#how">How it works</a></li>
           <li><a href="/lifecycle.html">Lifecycle</a></li>
+          <li><a href="/get-started.html">Get started: the demo</a></li>
           <li><a href="/#diagnostics">Diagnostic codes</a></li>
           <li><a href="/blog/">Blog</a></li>
           <li><a href="/newsletters/">Newsletters</a></li>
