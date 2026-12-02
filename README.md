@@ -36,6 +36,11 @@ pip install keelspec
 
 ## Quickstart
 
+Want to see everything at once first? [Get started](https://keelspec.com/get-started.html)
+walks one business process (a rejected payment) through AI agents, MCP tool servers,
+policies, a workflow, scenarios, the agent inventory and evidence in about twenty
+minutes, with no API key.
+
 1. Describe your artifact types in `product.config.yaml`:
 
    ```yaml
