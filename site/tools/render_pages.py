@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from render_blog import page  # noqa: E402  (shared chrome: nav, footer, head)
+from compare_page import BODY as COMPARE_BODY  # noqa: E402
 from demo_page import BODY as DEMO_BODY  # noqa: E402
 from pdlc_page import BODY as PDLC_BODY  # noqa: E402
 
@@ -304,6 +305,13 @@ PAGES["get-started.html"] = (
     "A twenty-minute walkthrough: AI agents, MCP tool servers, policies, a workflow, "
     "scenarios, the agent inventory and evidence, on one payments exception process.",
     prose("Get started", DEMO_BODY, updated=False))
+
+
+PAGES["compare.html"] = (
+    "How KeelSpec compares — KeelSpec",
+    "Where KeelSpec sits beside agent platforms, AI governance tools, guardrails, MCP "
+    "gateways, agent frameworks and spec-driven development tools.",
+    prose("How it compares", COMPARE_BODY, updated=False))
 
 
 def main() -> int:
