@@ -24,6 +24,12 @@ A pack never ships a code outside its block, so two packs can never collide.
 
 ## [Unreleased]
 
+### Changed
+
+- **The repository moved to `github.com/tarvitave/keelspec`**, the copyright holder's
+  own account. Old `Tech-Res-Group/keelspec` URLs, clones and `uses:` lines redirect.
+  The PyPI trusted publisher's owner is now `tarvitave`.
+
 ### Added
 
 - **Governed workflows: `presets: [agents, workflows]`.** A `WF-` artifact declares a
