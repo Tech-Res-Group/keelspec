@@ -38,8 +38,8 @@ otel = ["opentelemetry-api>=1.27", "opentelemetry-sdk>=1.27", "opentelemetry-exp
 keelspec = "keelspec.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Tech-Res-Group/keelspec"
-Issues = "https://github.com/Tech-Res-Group/keelspec/issues"
+Homepage = "https://github.com/tarvitave/keelspec"
+Issues = "https://github.com/tarvitave/keelspec/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["keelspec"]

@@ -36,7 +36,7 @@ FLOW = """
 
 C = [code(t) for t in (
     '''
-git clone https://github.com/Tech-Res-Group/keelspec
+git clone https://github.com/tarvitave/keelspec
 cd keelspec
 python -m venv .venv && . .venv/bin/activate     # Windows: .venv\\Scripts\\activate
 pip install -e ".[runtime]"                      # the core plus the MCP client
@@ -114,7 +114,7 @@ keelspec run --resume <run>
 keelspec runs list                          # records carry no prompts or data
 ''',
     '''
-pipx run copier copy --trust gh:Tech-Res-Group/keelspec my-process
+pipx run copier copy --trust gh:tarvitave/keelspec my-process
 # then add to product.config.yaml:   presets: [agents, workflows]
 # write product/tools/TOOL-orders.md, then:
 keelspec tools scaffold TOOL-orders         # a starter MCP server for that file
@@ -276,6 +276,6 @@ tools yet. Single agents run for real today (step 9).</li>
 repository are the source of truth, and a person merges every change.</li>
 </ul>
 <p>The full reference is in the
-<a href="https://github.com/Tech-Res-Group/keelspec#readme">README</a> and
-<a href="https://github.com/Tech-Res-Group/keelspec/blob/main/docs/workflows.md">docs/workflows.md</a>.</p>
+<a href="https://github.com/tarvitave/keelspec#readme">README</a> and
+<a href="https://github.com/tarvitave/keelspec/blob/main/docs/workflows.md">docs/workflows.md</a>.</p>
 """

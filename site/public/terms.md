@@ -26,7 +26,7 @@ software. In particular, importing KeelSpec as a library or running it in your C
 obligation on your own project beyond the notice. Versions up to 0.6.3, published as
 `fastpdlc`, were licensed under the GNU Lesser General Public License, version 3 or
 later. The full text ships with the package and is
-available in the [repository](https://github.com/Tech-Res-Group/keelspec/blob/main/LICENSE).
+available in the [repository](https://github.com/tarvitave/keelspec/blob/main/LICENSE).
 
 The software is provided **as is, without warranty of any kind**, as set out in
 the licence. Nothing on this site modifies or expands that licence.
@@ -69,6 +69,6 @@ date above. Continuing to use the site after a change constitutes acceptance.
 ## Contact
 
 Questions about these terms: [contact us](/contact.html), or open an issue on
-[GitHub](https://github.com/Tech-Res-Group/keelspec/issues).
+[GitHub](https://github.com/tarvitave/keelspec/issues).
 
 [Back to the front page](/)

@@ -60,7 +60,7 @@ it.
 ## 1. Get the example
 
 ```
-git clone https://github.com/Tech-Res-Group/keelspec
+git clone https://github.com/tarvitave/keelspec
 cd keelspec
 python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[runtime]"                      # the core plus the MCP client
@@ -259,7 +259,7 @@ parts:
 To start your own repository:
 
 ```
-pipx run copier copy --trust gh:Tech-Res-Group/keelspec my-process
+pipx run copier copy --trust gh:tarvitave/keelspec my-process
 # then add to product.config.yaml:   presets: [agents, workflows]
 # write product/tools/TOOL-orders.md, then:
 keelspec tools scaffold TOOL-orders         # a starter MCP server for that file
@@ -276,7 +276,7 @@ tools yet. Single agents run for real today (step 9).
 repository are the source of truth, and a person merges every change.
 
 The full reference is in the
-[README](https://github.com/Tech-Res-Group/keelspec#readme) and
-[docs/workflows.md](https://github.com/Tech-Res-Group/keelspec/blob/main/docs/workflows.md).
+[README](https://github.com/tarvitave/keelspec#readme) and
+[docs/workflows.md](https://github.com/tarvitave/keelspec/blob/main/docs/workflows.md).
 
 [Back to the front page](/)

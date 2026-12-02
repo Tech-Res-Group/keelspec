@@ -41,7 +41,7 @@ HOME = pathlib.Path(__file__).resolve().parent.parent / "public" / "index.html"
 MARK = "<!-- ══ "
 ANCHOR = "<!-- ══ how it works"
 CASE_STUDY = "/blog/payments-case-study.html"
-REPO = "https://github.com/Tech-Res-Group/keelspec"
+REPO = "https://github.com/tarvitave/keelspec"
 
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
                 7: "seven", 8: "eight", 9: "nine", 10: "ten"}

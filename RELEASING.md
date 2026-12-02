@@ -4,7 +4,7 @@
 upload to PyPI through **Trusted Publishing (OIDC)** when a GitHub Release is
 published, with no stored token. Since 1.0.0 it fails with `invalid-publisher`,
 because GitHub now gives this repository OIDC tokens in its "immutable subject"
-format (`repo:Tech-Res-Group@316957084/keelspec@1343050395:...`). PyPI doesn't match
+format (`repo:tarvitave@40346336/keelspec@1343050395:...`). PyPI doesn't match
 that format, and the setting can't be switched off at the repository or the org.
 New, renamed and transferred repositories all get the same format, so moving the
 repository wouldn't help.
@@ -24,7 +24,7 @@ Do this once, before the first release. It's the only manual step.
    first): go to <https://pypi.org/manage/account/publishing/> → *Add a pending
    publisher* and fill in:
    - **PyPI project name:** `keelspec`
-   - **Owner:** `Tech-Res-Group`
+   - **Owner:** `tarvitave`
    - **Repository name:** `keelspec`
    - **Workflow name:** `publish.yml`
    - **Environment name:** `pypi`
@@ -38,8 +38,9 @@ That's it — no `PYPI_API_TOKEN`, no `twine` credentials.
 account, and `tarvitave` is the copyright holder (`NOTICE`). The publisher's
 **Owner** field is something else: it names the GitHub account the repository lives
 under, and PyPI checks it against GitHub's signed token on every upload. The
-repository lives at `Tech-Res-Group/keelspec`, so the field must say
-`Tech-Res-Group`. Redirects from the old `tarvitave/...` URLs don't count. (The
+repository lives at `tarvitave/keelspec` (it moved back from the `Tech-Res-Group`
+org on 2026-12-02), so the field must say `tarvitave`. Redirects from old URLs don't
+count. (The
 1.0.0 failure was not this. The publisher was right; the token format was not, as
 described above.)
 
