@@ -156,6 +156,9 @@ class _Walk:
         data = state["data"]
         try:
             while True:
+                # Written before every step, so a run in progress can be watched and a
+                # killed process still leaves a record of how far it got.
+                self._save(record, state)
                 sid = state["current"]
                 if sid not in steps:
                     raise Stop(f"no_step:{sid}")

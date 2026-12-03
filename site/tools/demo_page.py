@@ -248,6 +248,9 @@ also list run records, pending approvals and evidence. Every tool is read-only, 
 there is no approve tool: an approval is a person's signature.</p>
 
 <h2>9. Run it for real (optional)</h2>
+<p><strong>No setup?</strong> The <a href="/playground.html">playground</a> runs this
+same workflow in your browser: edit the spec, validate, simulate, run it against a real
+model and decide the approval yourself.</p>
 <p>This is the first step that sends anything off your machine, so you choose where.
 Set <code>router.base_url</code> in <code>keelspec.runtime.yaml</code> to FifeRouter,
 your own gateway, or any OpenAI-compatible endpoint. KeelSpec has no default.</p>

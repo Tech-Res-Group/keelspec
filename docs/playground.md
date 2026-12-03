@@ -1,7 +1,13 @@
 # The playground: KeelSpec running live on keelspec.com
 
-Status: design, agreed 2026-12-02. The workflow runner it depends on has been built
-(`keelspec run WF-x`); the playground itself has not.
+Status: built 2026-12-03. Live runs switch on when the owner puts a FifeRouter key in
+the server's `.env` (see "Going live"); until then Validate and Simulate work and Run says
+it is not switched on yet.
+
+The code: `site/playground/` (the service, `play.py`, and `worker.py`, one process per
+action), the gate and forwarding in `site/api/app.py`, the page in
+`site/tools/playground_page.py` and `site/public/playground.js`, and the tests in
+`tests/test_playground.py`.
 
 ## What a visitor does
 
@@ -23,9 +29,9 @@ Status: design, agreed 2026-12-02. The workflow runner it depends on has been bu
 |---|---|
 | model endpoint | FifeRouter, a low-cost model |
 | spending | hard cap of USD 5 a day, set on the FifeRouter key itself, so a 402 `spend_cap` refusal stops runs even if every other limit fails |
-| access | email gate; the address goes to the site's existing lead store |
+| access | Validate, Simulate, the inventory and evidence are open. Run asks for an email first; the address goes to the site's existing lead store with source `playground` |
 | per visitor | 2 runs a day, 1 at a time |
-| per run | the agent's own budgets (20 steps, USD 0.50), 30 workflow steps, 120 s wall time |
+| per run | agent budgets clamped to 20 steps, USD 0.50 and 90 s whatever the visitor's file says; at most 4 agent steps; `max_visits` clamped to 3; the worker is killed at 150 s |
 | data | synthetic only; content capture off; run directories deleted after 24 hours |
 
 ## Architecture
@@ -33,7 +39,7 @@ Status: design, agreed 2026-12-02. The workflow runner it depends on has been bu
 ```
 browser ── /playground.html (static, same site chrome)
    │
-   └── /api/play/*  ── edge (Caddy) ──> keelspec-playground container
+   └── /api/play/*  ── edge (Caddy) ──> keelspec-api ── private network ──> keelspec-playground
                                           │  one temp copy of the example per session
                                           │  keelspec validate / simulate / run WF-x
                                           ├── stdio ──> servers.case_management
@@ -44,9 +50,16 @@ browser ── /playground.html (static, same site chrome)
 
 - **A separate container**, `keelspec-playground`, beside the site API in
   `site/docker-compose.yml`. It gets its own FifeRouter key and nothing else: no
-  admin token, no lead-store write access except through the site API, and no
-  Postmark or Anthropic keys. CPU and memory limits keep it from starving the site,
-  which shares the same Hetzner box.
+  admin token, no session secret, no lead store, and no Postmark or Anthropic keys.
+  CPU, memory and process limits keep it from starving the site, which shares the
+  same Hetzner box, and it runs with no Linux capabilities.
+- **Only the site API reaches it.** The edge already sends `/api/*` to the site API,
+  so no edge configuration changed. The API holds the email gate: it signs a
+  `play_email` cookie, and forwards only the playground's own `play_sid` cookie plus
+  hashes of the email and IP. The playground never sees an address.
+- **One process per action.** Validate, simulate and runs each start `worker.py` in
+  the session's directory with a time limit, and with an environment that holds the
+  model key only for runs.
 - **Sessions are directories.** Each session is a temporary copy of
   `examples/payments-exceptions/` plus a signed cookie. Edits are written into the
   copy; nothing a visitor does touches another session or the image.
