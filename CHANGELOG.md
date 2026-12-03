@@ -24,7 +24,21 @@ A pack never ships a code outside its block, so two packs can never collide.
 
 ## [Unreleased]
 
+### Added (site)
+
+- **The playground, `keelspec.com/playground.html`.** Each visitor gets a private copy
+  of the payments example. Policies, agents, workflows and scenarios can be edited;
+  `TOOL-` files and the config cannot, because they name programs the server runs.
+  Validate and Simulate are open. Run asks for an email address, then runs the
+  workflow against the real example MCP servers and a real model through FifeRouter,
+  pauses at the approval step for the visitor to approve or reject, and shows each
+  policy decision. Runs are limited per email and per IP, budgets are clamped, and a
+  spend cap on the FifeRouter key is the backstop. See `docs/playground.md`.
+
 ### Changed
+
+- **The workflow runner writes its record before every step**, so a run in progress
+  can be watched and a killed process still leaves a record of how far it got.
 
 - **The repository moved to `github.com/tarvitave/keelspec`**, the copyright holder's
   own account. Old `Tech-Res-Group/keelspec` URLs, clones and `uses:` lines redirect.

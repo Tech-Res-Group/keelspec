@@ -15,11 +15,14 @@ from render_blog import page  # noqa: E402  (shared chrome: nav, footer, head)
 from compare_page import BODY as COMPARE_BODY  # noqa: E402
 from demo_page import BODY as DEMO_BODY  # noqa: E402
 from pdlc_page import BODY as PDLC_BODY  # noqa: E402
+from playground_page import BODY as PLAYGROUND_BODY  # noqa: E402
+from playground_page import extra_head as playground_head  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "public"
 UPDATED = "23 August 2026"
 
 PAGES: dict[str, tuple[str, str, str]] = {}
+HEADS: dict[str, str] = {}      # extra <head> content for pages that need it
 
 
 def prose(title: str, body: str, updated: bool = True) -> str:
@@ -314,11 +317,20 @@ PAGES["compare.html"] = (
     prose("How it compares", COMPARE_BODY, updated=False))
 
 
+PAGES["playground.html"] = (
+    "Playground: run KeelSpec live — KeelSpec",
+    "Edit the policies, agent and workflow of a governed payments process, validate and "
+    "simulate them, then run it against real MCP tool servers and a real model, and decide "
+    "the approval yourself.",
+    PLAYGROUND_BODY)
+HEADS["playground.html"] = playground_head()
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for filename, (title, desc, body) in PAGES.items():
         (OUT / filename).write_text(
-            page(title, desc, body, "/" + filename),
+            page(title, desc, body, "/" + filename, HEADS.get(filename, "")),
             encoding="utf-8", newline="\n")
         print(f"  wrote public/{filename}")
     return 0

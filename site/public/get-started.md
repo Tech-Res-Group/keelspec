@@ -228,6 +228,10 @@ there is no approve tool: an approval is a person's signature.
 
 ## 9. Run it for real (optional)
 
+**No setup?** The [playground](/playground.html) runs this
+same workflow in your browser: edit the spec, validate, simulate, run it against a real
+model and decide the approval yourself.
+
 This is the first step that sends anything off your machine, so you choose where.
 Set `router.base_url` in `keelspec.runtime.yaml` to FifeRouter,
 your own gateway, or any OpenAI-compatible endpoint. KeelSpec has no default.
