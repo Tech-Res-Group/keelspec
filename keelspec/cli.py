@@ -50,6 +50,13 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("lsp", help="run the language server on stdio (needs keelspec[lsp])")
     sub.add_parser("mcp", help="serve the product graph over MCP on stdio (needs keelspec[mcp])")
+    ui = sub.add_parser("ui", help="a local web page: approvals inbox, workflow diagrams, "
+                                   "runs, inventory and evidence")
+    ui.add_argument("--host", default="127.0.0.1",
+                    help="address to serve on (default 127.0.0.1; any other is read-only)")
+    ui.add_argument("--port", type=int, default=8765)
+    ui.add_argument("--open", action="store_true", dest="open_browser",
+                    help="open it in the default browser")
 
     orc = sub.add_parser(
         "orchestrate",
@@ -684,6 +691,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "mcp":
         from .mcp import serve
         return serve(args.config, args.root, args.plugin)
+
+    if args.cmd == "ui":
+        from .ui import serve as serve_ui
+        return serve_ui(args.config, args.root, args.plugin, args.host, args.port,
+                        args.open_browser)
 
     if args.cmd == "build":
         for path in engine.build(config, args.root, registry):

@@ -192,6 +192,10 @@ approvers, its scenarios and their last simulation, and the workflows that use i
 It is derived from the files the gate checks, so it cannot disagree with them.
 Evidence records are content-addressed. Anyone can verify one by recomputing the
 digests, with no key and no trust in whoever made it.</p>
+<p>For the people who would rather not use a terminal, <code>keelspec ui</code> serves
+all of this as a local web page on 127.0.0.1: an approvals inbox with Approve and
+Reject, the workflow as a diagram, every run with its policy decisions, the
+inventory and the evidence. It never edits a spec and never runs an agent.</p>
 
 <h2>8. Hand the graph to your own AI assistant</h2>
 <p>KeelSpec is also an MCP server, so your coding assistant (Claude Code, Cursor or

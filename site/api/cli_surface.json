@@ -108,6 +108,14 @@
       ],
       "help": "check MCP servers against their TOOL- artifacts, or scaffold a server"
     },
+    "ui": {
+      "flags": [
+        "--host",
+        "--open",
+        "--port"
+      ],
+      "help": "a local web page: approvals inbox, workflow diagrams, runs, inventory and evidence"
+    },
     "validate": {
       "flags": [
         "--json",
