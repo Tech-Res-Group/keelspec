@@ -24,6 +24,16 @@ A pack never ships a code outside its block, so two packs can never collide.
 
 ## [Unreleased]
 
+### Added
+
+- **`keelspec ui`: a local web page** for approvers and auditors. It has an
+  approvals inbox with Approve and Reject, workflow diagrams with the money steps
+  marked, run history with the policy decisions inside each run, the agent
+  inventory, evidence with Verify, and the gate's current result. It changes only
+  approval decisions, never specs, and never runs an agent. It binds to 127.0.0.1
+  and is read-only on any other address. It needs a per-start token and a matching
+  Host header, and uses the standard library only. See `docs/ui.md`.
+
 ### Added (site)
 
 - **The playground, `keelspec.com/playground.html`.** Each visitor gets a private copy

@@ -211,6 +211,11 @@ It is derived from the files the gate checks, so it cannot disagree with them.
 Evidence records are content-addressed. Anyone can verify one by recomputing the
 digests, with no key and no trust in whoever made it.
 
+For the people who would rather not use a terminal, `keelspec ui` serves
+all of this as a local web page on 127.0.0.1: an approvals inbox with Approve and
+Reject, the workflow as a diagram, every run with its policy decisions, the
+inventory and the evidence. It never edits a spec and never runs an agent.
+
 ## 8. Hand the graph to your own AI assistant
 
 KeelSpec is also an MCP server, so your coding assistant (Claude Code, Cursor or

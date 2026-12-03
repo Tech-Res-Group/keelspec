@@ -482,6 +482,25 @@ keelspec inventory                                  # markdown
 keelspec inventory --format csv -o build/agent-inventory.csv
 ```
 
+### The web page: `keelspec ui`
+
+For the people who approve and audit rather than type commands:
+
+```bash
+keelspec ui            # http://127.0.0.1:8765
+```
+
+It shows an approvals inbox with Approve and Reject, each workflow as a diagram with
+the money steps marked, every run and the policy decisions inside it, the agent
+inventory, evidence records with a Verify button, and what the gate says now.
+
+It changes one thing, an approval decision, signed with the name you type, the
+same as `keelspec approvals approve|reject`. It never edits a spec: rules change
+through a pull request, so the review trail stays. It never runs an agent and holds
+no model key; after an approval, the run resumes with `keelspec run --resume`. It
+binds to 127.0.0.1, and on any other address it is read-only, because KeelSpec has
+no login of its own. It needs nothing beyond the core install. See `docs/ui.md`.
+
 ## Evidence
 
 `keelspec evidence` emits a content-addressed record of what was checked, when, on

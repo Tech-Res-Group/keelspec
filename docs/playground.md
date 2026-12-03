@@ -94,7 +94,7 @@ the image, read-only.
 | POST | `/api/play/runs/{id}/approve` and `/reject` | sign as the visitor, then resume |
 | GET | `/api/play/inventory` | `keelspec inventory --format json` |
 
-## Build order
+## Build order (all done, 2026-12-03)
 
 1. **Workflow runner.** Done: `keelspec run WF-x`, approve or reject, resume.
 2. **Playground service.** Sessions, the edit allowlist, the endpoints above, rate
