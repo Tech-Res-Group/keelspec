@@ -49,15 +49,28 @@ def pending(root, run_id: str, step: int) -> dict | None:
 
 def approve(root, run_id: str, step: int, by: str) -> dict:
     """Sign one pending request. Returns it; raises if there is nothing to sign."""
+    return _decide(root, run_id, step, by, "approved")
+
+
+def reject(root, run_id: str, step: int, by: str) -> dict:
+    """Refuse one pending request. A workflow's human step then takes its
+    ``rejected`` route; an agent run resumed after a rejection is denied the call."""
+    return _decide(root, run_id, step, by, "rejected")
+
+
+def _decide(root, run_id: str, step: int, by: str, status: str) -> dict:
     if not by.strip():
-        raise ValueError("an approval needs a name (--by)")
+        raise ValueError(f"{'an approval' if status == 'approved' else 'a rejection'} "
+                         f"needs a name (--by)")
     data = read(root, run_id)
     if data is None:
         raise KeyError(f"no approval requests for run {run_id}")
     req = next((r for r in data["requests"] if r["step"] == step), None)
     if req is None:
         raise KeyError(f"run {run_id} has no approval request at step {step}")
-    req["status"] = "approved"
+    if req["status"] != "pending":
+        raise ValueError(f"run {run_id} step {step} is already {req['status']}")
+    req["status"] = status
     req["approved_by"] = by.strip()
     req["approved_at"] = datetime.datetime.now(datetime.timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ")

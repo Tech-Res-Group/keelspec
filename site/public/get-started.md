@@ -226,7 +226,7 @@ agent be allowed to release funds on case 88121?". It answers from
 also list run records, pending approvals and evidence. Every tool is read-only, and
 there is no approve tool: an approval is a person's signature.
 
-## 9. Run the agent for real (optional)
+## 9. Run it for real (optional)
 
 This is the first step that sends anything off your machine, so you choose where.
 Set `router.base_url` in `keelspec.runtime.yaml` to FifeRouter,
@@ -238,6 +238,10 @@ keelspec approvals list                     # a repair waits here for a person
 keelspec approvals approve <run> <step> --by <name>
 keelspec run --resume <run>
 keelspec runs list                          # records carry no prompts or data
+
+keelspec run WF-payment-exception '{"case_id": "88121"}'   # the whole process
+keelspec approvals approve <run> <step> --by <name>        # or: reject
+keelspec run --resume <run>
 ```
 
 Every tool call goes through the same policies you queried in step 3. The run
@@ -268,8 +272,8 @@ keelspec validate && keelspec simulate
 
 ## What this does not do yet
 
-- Workflows are validated and simulated, but there is no workflow runner for real
-tools yet. Single agents run for real today (step 9).
+- A paused workflow notices an expired timeout only when it is resumed; there is
+no scheduler that wakes it on its own yet.
 - Workflow steps have no `parallel`, `join` or
 `subworkflow` kinds yet.
 - It is not a hosted service and not a visual builder. The markdown files in your

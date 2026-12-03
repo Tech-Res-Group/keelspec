@@ -112,6 +112,10 @@ keelspec approvals list                     # a repair waits here for a person
 keelspec approvals approve <run> <step> --by <name>
 keelspec run --resume <run>
 keelspec runs list                          # records carry no prompts or data
+
+keelspec run WF-payment-exception '{"case_id": "88121"}'   # the whole process
+keelspec approvals approve <run> <step> --by <name>        # or: reject
+keelspec run --resume <run>
 ''',
     '''
 pipx run copier copy --trust gh:tarvitave/keelspec my-process
@@ -243,7 +247,7 @@ agent be allowed to release funds on case 88121?". It answers from
 also list run records, pending approvals and evidence. Every tool is read-only, and
 there is no approve tool: an approval is a person's signature.</p>
 
-<h2>9. Run the agent for real (optional)</h2>
+<h2>9. Run it for real (optional)</h2>
 <p>This is the first step that sends anything off your machine, so you choose where.
 Set <code>router.base_url</code> in <code>keelspec.runtime.yaml</code> to FifeRouter,
 your own gateway, or any OpenAI-compatible endpoint. KeelSpec has no default.</p>
@@ -268,8 +272,8 @@ parts:</p>
 
 <h2>What this does not do yet</h2>
 <ul>
-<li>Workflows are validated and simulated, but there is no workflow runner for real
-tools yet. Single agents run for real today (step 9).</li>
+<li>A paused workflow notices an expired timeout only when it is resumed; there is
+no scheduler that wakes it on its own yet.</li>
 <li>Workflow steps have no <code>parallel</code>, <code>join</code> or
 <code>subworkflow</code> kinds yet.</li>
 <li>It is not a hosted service and not a visual builder. The markdown files in your

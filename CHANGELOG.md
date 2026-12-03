@@ -32,6 +32,16 @@ A pack never ships a code outside its block, so two packs can never collide.
 
 ### Added
 
+- **The workflow runner: `keelspec run WF-x '{"input": ...}'`.** Agent steps are
+  governed agent runs; if one pauses for an approval, the workflow pauses with it.
+  Decision steps ask the model for one of the declared choices, with no tools
+  offered, and stop the run on anything else. Tool steps call the real servers, all
+  checked against their `TOOL-` files before the run starts. Human steps pause for
+  `keelspec approvals approve|reject` and `keelspec run --resume`, and take the
+  timeout route if the timeout has passed when the run is resumed. The record in
+  `.keelspec/workflows/<run_id>/run.json` holds no content.
+- **`keelspec approvals reject`.** A rejected agent approval ends that run as
+  `denied`, and a rejected workflow approval takes the human step's `rejected` route.
 - **Governed workflows: `presets: [agents, workflows]`.** A `WF-` artifact declares a
   graph of steps: `agent`, `decision`, `rule`, `tool`, `human`, `handoff` and `end`.
   The workflow decides the path and an agent decides only inside a step. A model's

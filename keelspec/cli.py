@@ -100,11 +100,13 @@ def _build_parser() -> argparse.ArgumentParser:
     exp.add_argument("args", nargs="?", default="{}",
                      help="the call's arguments as JSON (default: {})")
 
-    run = sub.add_parser("run", help="run a governed agent (needs keelspec[runtime])")
-    run.add_argument("agent", nargs="?", default=None, help="the agent id, e.g. AGENT-x")
-    run.add_argument("input", nargs="?", default=None, help="the input text for the run")
+    run = sub.add_parser("run", help="run a governed agent or workflow (needs keelspec[runtime])")
+    run.add_argument("agent", nargs="?", default=None,
+                     help="the agent (AGENT-x) or workflow (WF-x) id")
+    run.add_argument("input", nargs="?", default=None,
+                     help="the input text for an agent; a JSON object of inputs for a workflow")
     run.add_argument("--resume", default=None, metavar="RUN_ID",
-                     help="continue a run paused for approval, once it is approved")
+                     help="continue a run paused for approval, once it is decided")
     run.add_argument("--fixtures", default=None, metavar="SCN_ID",
                      help="answer tool calls from this scenario's fixtures (offline)")
     run.add_argument("--capture-content", action="store_true",
@@ -153,7 +155,7 @@ def _build_parser() -> argparse.ArgumentParser:
                      help="router and telemetry settings (default: keelspec.runtime.yaml)")
 
     apr = sub.add_parser("approvals", help="list, show and sign approval requests")
-    apr.add_argument("action", choices=["list", "show", "approve"])
+    apr.add_argument("action", choices=["list", "show", "approve", "reject"])
     apr.add_argument("run_id", nargs="?", default=None)
     apr.add_argument("step", nargs="?", type=int, default=None)
     apr.add_argument("--by", default="", help="who approves (recorded in the file)")
@@ -279,7 +281,10 @@ def _run_with(args, config, bundle, provenance, settings, executor) -> int:
     from .runtime.fixtures import ToolError
     from .runtime.policy import AgentPolicies
     from .runtime.router_client import RouterClient, new_traceparent
-
+    from .runtime.workflow import is_workflow_run
+    if (args.agent or "").startswith("WF-") or \
+            (args.resume and is_workflow_run(args.root, args.resume)):
+        return _run_workflow(args, config, bundle, provenance, settings, executor)
     if args.agent and hasattr(executor, "open"):
         # Open every declared tool's session first: a drifted server refuses the run
         # before the model sees anything (PAC-073).
@@ -326,6 +331,61 @@ def _run_with(args, config, bundle, provenance, settings, executor) -> int:
     if result.final_answer:
         print(result.final_answer)
     return 0 if rec.outcome == "completed" else 1
+
+
+def _run_workflow(args, config, bundle, provenance, settings, executor) -> int:
+    from .runtime import approvals as _ap
+    from .runtime.agent import ApprovalPending
+    from .runtime.fixtures import ToolError
+    from .runtime.router_client import RouterClient
+    from .runtime.workflow import resume_workflow, run_workflow
+    from .workflows import callable_ops
+
+    kw = {"root": args.root, "router": RouterClient(settings.router), "executor": executor,
+          "settings": settings, "prices": config.prices}
+    try:
+        if args.resume:
+            result = resume_workflow(bundle, provenance, args.resume, **kw)
+        else:
+            try:
+                inputs = json.loads(args.input) if args.input.strip().startswith("{") else None
+            except ValueError:
+                inputs = None
+            if not isinstance(inputs, dict):
+                print("a workflow's input is a JSON object, e.g. '{\"case_id\": \"88121\"}'",
+                      file=sys.stderr)
+                return 2
+            wf = next((w for w in bundle.get("workflows", []) if w["id"] == args.agent), None)
+            if wf is not None and hasattr(executor, "open"):
+                # Every tool the workflow can reach, checked before anything runs (PAC-073).
+                tools = {t["id"]: t for t in bundle.get("tools", [])}
+                for tool_id in sorted({op.split(".", 1)[0] for op in callable_ops(
+                        wf, tools, {a["id"]: a for a in bundle.get("agents", [])})}):
+                    executor.open(tools[tool_id])
+            result = run_workflow(bundle, provenance, args.agent, inputs, **kw)
+    except (KeyError, ApprovalPending) as exc:
+        print(str(exc).strip("'\""), file=sys.stderr)
+        return 1
+    except ToolError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    rec = result.record
+    print(f"── workflow run {rec['run_id']}: {rec['outcome']}", file=sys.stderr)
+    print(f"── path: {' -> '.join(rec['path']) or '(none)'}", file=sys.stderr)
+    if rec["outcome"] == "awaiting_approval":
+        for req in (_ap.read(args.root, rec["run_id"]) or {}).get("requests", []):
+            if req["status"] == "pending":
+                print(f"── {req['operation']} needs {', '.join(req['approvers']) or 'a person'}: "
+                      f"keelspec approvals approve|reject {rec['run_id']} {req['step']} "
+                      f"--by NAME, then keelspec run --resume {rec['run_id']}", file=sys.stderr)
+        paused = next((s for s in rec["steps"] if s["outcome"] == "awaiting_approval"), None)
+        if paused:
+            print(f"── step {paused['step']}'s agent run {paused['agent_run_id']} is waiting: "
+                  f"keelspec approvals list, then keelspec run --resume {rec['run_id']}",
+                  file=sys.stderr)
+    if result.answer:
+        print(result.answer)
+    return 0 if rec["outcome"] in ("completed", "handed_off", "awaiting_approval") else 1
 
 
 def _serve(args, config, registry) -> int:
@@ -534,14 +594,15 @@ def _approvals(args) -> int:
         sys.stdout.write(json.dumps(data, indent=2) + "\n")
         return 0
     if args.step is None:
-        print("approvals approve needs a step number", file=sys.stderr)
+        print(f"approvals {args.action} needs a step number", file=sys.stderr)
         return 2
+    decide = approvals.approve if args.action == "approve" else approvals.reject
     try:
-        req = approvals.approve(args.root, args.run_id, args.step, args.by)
+        req = decide(args.root, args.run_id, args.step, args.by)
     except (KeyError, ValueError) as exc:
         print(str(exc).strip("'\""), file=sys.stderr)
         return 1
-    print(f"approved {req['tool_id']}.{req['operation']} at step {req['step']} as "
+    print(f"{req['status']} {req['tool_id']}.{req['operation']} at step {req['step']} as "
           f"{req['approved_by']}; now: keelspec run --resume {args.run_id}")
     return 0
 

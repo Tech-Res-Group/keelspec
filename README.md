@@ -463,8 +463,10 @@ keelspec simulate WF-payment-exception    # six scenarios, every branch taken
 The example's `WF-payment-exception` investigates, classifies, sends a large repair
 to a person, asks a payments ops lead to approve any other repair, and escalates on a
 rejection or after four hours. `docs/workflows.md` has the step kinds, references and
-checks. A workflow runner for real tools is the next step. Today workflows are
-validated and simulated.
+checks. `keelspec run WF-payment-exception '{"case_id": "88121"}'` runs it for real:
+agent steps are governed agent runs, decision steps must return one of the declared
+choices, and human steps pause until a person approves or rejects
+(`keelspec approvals approve|reject`) and the run is resumed.
 
 ### The agent inventory
 

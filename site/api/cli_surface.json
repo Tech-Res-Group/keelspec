@@ -73,7 +73,7 @@
         "--router-explain",
         "--runtime-config"
       ],
-      "help": "run a governed agent (needs keelspec[runtime])"
+      "help": "run a governed agent or workflow (needs keelspec[runtime])"
     },
     "runs": {
       "flags": [
