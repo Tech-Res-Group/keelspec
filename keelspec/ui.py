@@ -246,6 +246,16 @@ def make_handler(product: Product, token: str, hosts: set[str] | None, can_decid
 
         # ── POST: approvals only ─────────────────────────────────────────────
         def do_POST(self):
+            # Read the body first, whatever the answer: a server that replies and
+            # closes with the body unread makes some clients see a reset connection.
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if length > 10_000:
+                self.close_connection = True
+                return self._json({"error": "request too large"}, 413)
+            raw = self.rfile.read(length) if length > 0 else b""
             if not self._host_ok():
                 return self._json({"error": "unexpected Host header"}, 421)
             if self.headers.get("X-KeelSpec-Token") != token:
@@ -258,8 +268,9 @@ def make_handler(product: Product, token: str, hosts: set[str] | None, can_decid
             if "application/json" not in (self.headers.get("Content-Type") or ""):
                 return self._json({"error": "send JSON"}, 415)
             try:
-                length = min(int(self.headers.get("Content-Length") or 0), 10_000)
-                body = json.loads(self.rfile.read(length) or b"{}")
+                body = json.loads(raw or b"{}")
+                if not isinstance(body, dict):
+                    raise ValueError("send a JSON object")
                 return self._json(product.decide(body.get("run_id"), body.get("step"),
                                                  body.get("decision"), body.get("by")))
             except (KeyError, ValueError, TypeError) as exc:
